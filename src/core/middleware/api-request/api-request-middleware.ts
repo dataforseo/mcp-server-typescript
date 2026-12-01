@@ -5,13 +5,14 @@ export interface ApiRequestMiddlewareContext {
 }
 
 export interface ApiRequestMiddlewareResult {
+  path?: string;
   body: string | undefined;
   warnings: string[];
 }
 
 /**
- * Pre-request middleware for api_request. Each middleware may rewrite the body
- * and/or emit warnings that are prepended to the tool response.
+ * Pre-request middleware for api_request. Each middleware may rewrite the path
+ * and/or body and emit warnings that are prepended to the tool response.
  */
 export interface ApiRequestMiddleware {
   readonly name: string;

@@ -167,7 +167,7 @@ See SKILL.md in the project root for full LLM agent guide. Run commands with: np
 
     const response = await makeApiRequest({
       method: input.method,
-      path: requestPath,
+      path: middlewareResult.path,
       body: middlewareResult.body,
       ...(this.authHeader ? { authHeader: this.authHeader } : {}),
     });

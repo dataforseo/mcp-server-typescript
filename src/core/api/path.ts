@@ -17,5 +17,10 @@ export function applyAiModePath(path: string, aiMode: boolean): string {
     return url.toString();
   }
 
-  return applyAiSuffixToPathname(path);
+  const queryIndex = path.indexOf("?");
+  if (queryIndex === -1) {
+    return applyAiSuffixToPathname(path);
+  }
+
+  return `${applyAiSuffixToPathname(path.slice(0, queryIndex))}${path.slice(queryIndex)}`;
 }
