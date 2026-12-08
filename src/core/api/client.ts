@@ -5,6 +5,7 @@ import {
   getCredentials,
   type Credentials,
 } from "./auth.js";
+import { filterForwardableHeaders, getClientHeaders } from "./client-headers.js";
 import { resolveOutboundUserAgent } from "./user-agent.js";
 
 export interface ApiRequestOptions {
@@ -33,6 +34,7 @@ export async function makeApiRequest(
     : `${API_BASE_URL}${options.path.startsWith("/") ? "" : "/"}${options.path}`;
 
   const headers: Record<string, string> = {
+    ...filterForwardableHeaders(getClientHeaders()),
     Authorization: authorization,
     "User-Agent": resolveOutboundUserAgent(getUserAgent()),
   };

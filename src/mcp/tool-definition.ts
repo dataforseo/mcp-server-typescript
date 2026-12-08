@@ -1,9 +1,9 @@
 import type { ToolAnnotations, CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import {
-  clientUserAgentFromExtra,
-  runWithClientUserAgent,
-} from "../core/api/user-agent.js";
+  clientHeadersFromExtra,
+  runWithClientHeaders,
+} from "../core/api/client-headers.js";
 import type { BaseTool } from "../core/tools/base-tool.js";
 import type { ToolResult } from "../core/tools/types.js";
 
@@ -35,7 +35,7 @@ export function buildToolDefinition(tool: BaseTool<unknown>): ToolDefinition {
     params: tool.schema.shape,
     annotations: tool.getAnnotations(),
     handler: (params, extra) =>
-      runWithClientUserAgent(clientUserAgentFromExtra(extra), async () =>
+      runWithClientHeaders(clientHeadersFromExtra(extra), async () =>
         toMcpResponse(await tool.invoke(params))
       ),
   };
