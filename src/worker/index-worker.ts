@@ -1,7 +1,7 @@
 import { McpAgent } from "agents/mcp";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { getAuthServerUrl } from "../config/index.js";
+import { getAuthServerUrl, getPublicBaseUrl } from "../config/index.js";
 import {
   buildWwwAuthenticateHeader,
   oauthProtectedResourcePayload,
@@ -101,12 +101,8 @@ function createJsonResponse(
   });
 }
 
-function oauthMetadataResponse(
-  request: Request,
-  resourcePath: string
-): Response {
-  const url = new URL(request.url);
-  const base = `${url.protocol}//${url.host}`;
+function oauthMetadataResponse(resourcePath: string): Response {
+  const base = getPublicBaseUrl();
   const resource = resourcePath ? `${base}/${resourcePath}` : base;
   return createJsonResponse(
     200,
@@ -115,11 +111,9 @@ function oauthMetadataResponse(
 }
 
 function unauthorizedResponse(
-  request: Request,
   reason: "expired_bearer" | "missing"
 ): Response {
-  const url = new URL(request.url);
-  const metadataUrl = `${url.protocol}//${url.host}/.well-known/oauth-protected-resource`;
+  const metadataUrl = `${getPublicBaseUrl()}/.well-known/oauth-protected-resource`;
   return createJsonResponse(
     401,
     {
@@ -165,13 +159,13 @@ export default {
       url.pathname === "/.well-known/oauth-protected-resource" ||
       url.pathname === "/.well-known/oauth-protected-resource/"
     ) {
-      return oauthMetadataResponse(request, "");
+      return oauthMetadataResponse("");
     }
     if (url.pathname === "/.well-known/oauth-protected-resource/mcp") {
-      return oauthMetadataResponse(request, "mcp");
+      return oauthMetadataResponse("mcp");
     }
     if (url.pathname === "/.well-known/oauth-protected-resource/http") {
-      return oauthMetadataResponse(request, "http");
+      return oauthMetadataResponse("http");
     }
 
     const isMcpPath = ["/mcp", "/http", "/sse", "/sse/message"].includes(
@@ -183,7 +177,7 @@ export default {
         request.headers.get("authorization") ?? undefined
       );
       if (!resolved.ok) {
-        return unauthorizedResponse(request, resolved.reason);
+        return unauthorizedResponse(resolved.reason);
       }
 
       ctx.props = {

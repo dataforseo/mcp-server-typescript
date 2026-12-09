@@ -157,7 +157,7 @@ OAuth 2.0 Protected Resource metadata (RFC 9728) is **always** exposed so MCP cl
 - `GET /.well-known/oauth-protected-resource/mcp`
 - `GET /.well-known/oauth-protected-resource/http`
 
-Behind a reverse proxy, set `TRUST_PROXY=true` so metadata URLs use `https`.
+Behind a reverse proxy, set `TRUST_PROXY=true` so the server accepts the proxy's forwarded protocol header. The OAuth `resource` URL and `WWW-Authenticate` `resource_metadata` are **not** derived from the request: they are pinned to the public origin (`https://mcp.dataforseo.com` by default, override with `PUBLIC_BASE_URL`).
 
 Auth priority on HTTP requests:
 

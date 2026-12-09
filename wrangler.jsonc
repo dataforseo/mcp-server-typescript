@@ -6,7 +6,8 @@
   "compatibility_flags": ["nodejs_compat"],
   "minify": true,
   "vars": {
-    "AUTH_SERVER_URL": "https://data.dataforseo.com"
+    "AUTH_SERVER_URL": "https://data.dataforseo.com",
+    "PUBLIC_BASE_URL": "https://mcp.dataforseo.com"
   },
   "durable_objects": {
     "bindings": [

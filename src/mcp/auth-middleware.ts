@@ -1,5 +1,5 @@
 import type { NextFunction, Request as ExpressRequest, Response } from "express";
-import { getAuthServerUrl } from "../config/index.js";
+import { getAuthServerUrl, getPublicBaseUrl } from "../config/index.js";
 import {
   buildWwwAuthenticateHeader,
   oauthProtectedResourcePayload,
@@ -15,13 +15,13 @@ function isDebugEnabled(): boolean {
   return getEnv("DEBUG") === "true";
 }
 
-function resourceMetadataUrl(req: AuthenticatedRequest): string {
-  return `${req.protocol}://${req.get("host")}/.well-known/oauth-protected-resource`;
+function resourceMetadataUrl(): string {
+  return `${getPublicBaseUrl()}/.well-known/oauth-protected-resource`;
 }
 
 export function createAuthMiddleware() {
   return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    const metadataUrl = resourceMetadataUrl(req);
+    const metadataUrl = resourceMetadataUrl();
     const resolved = resolveAuthHeader(req.headers.authorization);
 
     if (!resolved.ok) {
@@ -62,8 +62,8 @@ export function registerOAuthProtectedResourceRoutes(
   app: import("express").Express
 ): void {
   const protectedResourceHandler =
-    (resourcePath: string) => (req: AuthenticatedRequest, res: Response) => {
-      const base = `${req.protocol}://${req.get("host")}`;
+    (resourcePath: string) => (_req: AuthenticatedRequest, res: Response) => {
+      const base = getPublicBaseUrl();
       const resource = resourcePath ? `${base}/${resourcePath}` : base;
       const payload = oauthProtectedResourcePayload(
         resource,
