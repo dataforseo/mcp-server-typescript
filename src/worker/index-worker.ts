@@ -1,7 +1,7 @@
 import { McpAgent } from "agents/mcp";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { getAuthServerUrl } from "../config/index.js";
+import { getAuthServerUrl, getPublicBaseUrl } from "../config/index.js";
 import {
   buildWwwAuthenticateHeader,
   oauthProtectedResourcePayload,
@@ -18,9 +18,9 @@ import {
 } from "../core/tools/index.js";
 import { ApiRequestTool } from "../core/tools/api-request-tool.js";
 import {
-  clientUserAgentFromExtra,
-  runWithClientUserAgent,
-} from "../core/api/user-agent.js";
+  clientHeadersFromExtra,
+  runWithClientHeaders,
+} from "../core/api/client-headers.js";
 import { McpServerInstructions } from "../mcp/instructions.js";
 import { buildToolDefinition, toMcpResponse } from "../mcp/tool-definition.js";
 import { name, version } from "./version.worker.js";
@@ -79,7 +79,7 @@ export class DataForSEOUniversalMcpAgent extends McpAgent<
     const apiDefinition = buildToolDefinition(apiRequestTool);
     const apiSchema = z.object(apiDefinition.params);
     this.server.tool(apiRequestTool.name, apiSchema.shape, (args, extra) =>
-      runWithClientUserAgent(clientUserAgentFromExtra(extra), async () => {
+      runWithClientHeaders(clientHeadersFromExtra(extra), async () => {
         const authHeader = this.props?.authHeader;
         const tool = new ApiRequestTool(authHeader);
         return toMcpResponse(await tool.invoke(args));
@@ -102,12 +102,8 @@ function createJsonResponse(
   });
 }
 
-function oauthMetadataResponse(
-  request: Request,
-  resourcePath: string
-): Response {
-  const url = new URL(request.url);
-  const base = `${url.protocol}//${url.host}`;
+function oauthMetadataResponse(resourcePath: string): Response {
+  const base = getPublicBaseUrl();
   const resource = resourcePath ? `${base}/${resourcePath}` : base;
   return createJsonResponse(
     200,
@@ -116,11 +112,9 @@ function oauthMetadataResponse(
 }
 
 function unauthorizedResponse(
-  request: Request,
   reason: AuthFailureReason
 ): Response {
-  const url = new URL(request.url);
-  const metadataUrl = `${url.protocol}//${url.host}/.well-known/oauth-protected-resource`;
+  const metadataUrl = `${getPublicBaseUrl()}/.well-known/oauth-protected-resource`;
   return createJsonResponse(
     401,
     {
@@ -166,13 +160,13 @@ export default {
       url.pathname === "/.well-known/oauth-protected-resource" ||
       url.pathname === "/.well-known/oauth-protected-resource/"
     ) {
-      return oauthMetadataResponse(request, "");
+      return oauthMetadataResponse("");
     }
     if (url.pathname === "/.well-known/oauth-protected-resource/mcp") {
-      return oauthMetadataResponse(request, "mcp");
+      return oauthMetadataResponse("mcp");
     }
     if (url.pathname === "/.well-known/oauth-protected-resource/http") {
-      return oauthMetadataResponse(request, "http");
+      return oauthMetadataResponse("http");
     }
 
     const isMcpPath = ["/mcp", "/http", "/sse", "/sse/message"].includes(
@@ -184,7 +178,7 @@ export default {
         request.headers.get("authorization") ?? undefined
       );
       if (!resolved.ok) {
-        return unauthorizedResponse(request, resolved.reason);
+        return unauthorizedResponse(resolved.reason);
       }
 
       ctx.props = {
