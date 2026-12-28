@@ -6,11 +6,13 @@ const CLOCK_SKEW_MS = 10_000;
 /** Scopes required to call the DataForSEO API with an OAuth access token. */
 export const OAUTH_SCOPES = ["api"] as const;
 
+export type AuthFailureReason = "expired_bearer" | "missing" | "invalid";
+
 export type ResolveAuthResult =
   | { ok: true; authHeader: string; source: "basic" | "bearer" | "env" }
   | {
       ok: false;
-      reason: "expired_bearer" | "missing";
+      reason: AuthFailureReason;
     };
 
 function normalizeAuthHeader(
@@ -31,7 +33,8 @@ function normalizeAuthHeader(
  * Auth priority (OAuth/Bearer preferred, env as fallback):
  * 1. Authorization: Basic
  * 2. Authorization: Bearer (reject if JWT exp is past)
- * 3. DATAFORSEO_LOGIN/USERNAME + DATAFORSEO_PASSWORD from env
+ * 3. DATAFORSEO_LOGIN/USERNAME + DATAFORSEO_PASSWORD from env, only when no
+ *    Authorization header is sent (an unrecognized scheme is rejected)
  */
 export function resolveAuthHeader(
   authorization: string | undefined
@@ -53,6 +56,10 @@ export function resolveAuthHeader(
     return { ok: true, authHeader: normalized, source: "bearer" };
   }
 
+  if (normalized) {
+    return { ok: false, reason: "invalid" };
+  }
+
   const envAuthHeader = tryGetEnvAuthHeader();
   if (envAuthHeader) {
     return { ok: true, authHeader: envAuthHeader, source: "env" };
@@ -63,11 +70,14 @@ export function resolveAuthHeader(
 
 export function buildWwwAuthenticateHeader(
   resourceMetadataUrl: string,
-  reason: "expired_bearer" | "missing"
+  reason: AuthFailureReason
 ): string {
   const scope = `scope="${OAUTH_SCOPES.join(" ")}"`;
   if (reason === "expired_bearer") {
     return `Bearer error="invalid_token", error_description="access token expired", resource_metadata="${resourceMetadataUrl}", ${scope}`;
+  }
+  if (reason === "invalid") {
+    return `Bearer error="invalid_request", error_description="unsupported authorization scheme", resource_metadata="${resourceMetadataUrl}", ${scope}`;
   }
   return `Bearer error="invalid_token", error_description="token is null or empty", resource_metadata="${resourceMetadataUrl}", ${scope}`;
 }

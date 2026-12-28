@@ -6,6 +6,7 @@ import {
   buildWwwAuthenticateHeader,
   oauthProtectedResourcePayload,
   resolveAuthHeader,
+  type AuthFailureReason,
 } from "../core/api/resolve-auth.js";
 import { initializeFieldConfiguration } from "../core/config/field-configuration.js";
 import { setDocsCacheBackend } from "../core/docs/cache-config.js";
@@ -116,7 +117,7 @@ function oauthMetadataResponse(
 
 function unauthorizedResponse(
   request: Request,
-  reason: "expired_bearer" | "missing"
+  reason: AuthFailureReason
 ): Response {
   const url = new URL(request.url);
   const metadataUrl = `${url.protocol}//${url.host}/.well-known/oauth-protected-resource`;

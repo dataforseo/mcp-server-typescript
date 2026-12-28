@@ -159,11 +159,30 @@ OAuth 2.0 Protected Resource metadata (RFC 9728) is **always** exposed so MCP cl
 
 Behind a reverse proxy, set `TRUST_PROXY=true` so metadata URLs use `https`.
 
+By default the HTTP server listens on `127.0.0.1` only and accepts requests whose `Host` header is `localhost`, `127.0.0.1`, or `[::1]` (protection against DNS rebinding). To accept connections from other machines (Docker, VPS), set `HOST=0.0.0.0`; the Docker image does this already.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `PORT` | `3000` | Port to listen on |
+| `HOST` | `127.0.0.1` | Interface to bind |
+| `ALLOWED_HOSTS` | — | Comma-separated hostnames accepted in the `Host` header. Replaces the localhost default, so include `localhost` if you still need it |
+| `TRUST_PROXY` | — | Set to `true` behind a reverse proxy |
+
+Behind a reverse proxy or tunnel that forwards the public hostname in the `Host` header (for example nginx with `proxy_set_header Host $host`, cloudflared, ngrok), requests are rejected with `403 Invalid Host` unless you allow that hostname:
+
+```bash
+ALLOWED_HOSTS=mcp.example.com,localhost,127.0.0.1
+```
+
 Auth priority on HTTP requests:
 
 1. `Authorization: Basic` header
 2. `Authorization: Bearer` header (OAuth access token)
 3. Env credentials (`DATAFORSEO_LOGIN` / `DATAFORSEO_PASSWORD`) — fallback when no `Authorization` header is sent
+
+An `Authorization` header with any other scheme is rejected with `401`.
+
+> **Security:** when env credentials are set, requests without an `Authorization` header run with these credentials. Do not expose such a server to a network you don't control. The server prints a warning at startup when env credentials are set and it is bound to a non-loopback interface or `TRUST_PROXY=true`.
 
 ## CLI (optional)
 

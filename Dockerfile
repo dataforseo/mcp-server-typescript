@@ -23,5 +23,8 @@ EXPOSE 3000
 # Set production environment
 ENV NODE_ENV=production
 
+# Listen on all interfaces so the port can be published with -p
+ENV HOST=0.0.0.0
+
 # Set entrypoint (MCP Streamable HTTP by default)
 ENTRYPOINT ["node", "dist/index.js"]
